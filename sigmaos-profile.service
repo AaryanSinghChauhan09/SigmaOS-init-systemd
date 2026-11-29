@@ -1,0 +1,11 @@
+[Unit]
+Description=SigmaOS Profile Management Service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sigmaos-profile-load --auto
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

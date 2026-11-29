@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly SigmaOS Btrfs Snapshot
+Requires=sigmaos-snapshot.service
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

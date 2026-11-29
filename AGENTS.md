@@ -1,0 +1,24 @@
+# AGENTS — SigmaOS-init-systemd
+
+systemd init system component for SigmaOS.
+
+Automated agents working on this component must:
+- Maintain compatibility with systemd service management.
+- Keep all documentation SigmaOS-native.
+- Keep `COMPONENT.toml`, `README.md` (`## See Also`), and `tools-sigmaos.sh` up to date.
+
+## Build & Test
+
+```sh
+# Test service scripts
+systemd --version
+# Validate service files
+systemctl --version
+systemd-analyze verify *.service *.timer
+```
+
+## Rules
+
+- GPL-3.0-or-later license.
+- No hardcoded secrets.
+- Component manifest: `COMPONENT.toml`.

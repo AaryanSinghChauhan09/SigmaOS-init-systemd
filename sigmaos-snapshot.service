@@ -1,0 +1,11 @@
+[Unit]
+Description=SigmaOS Btrfs Snapshot Service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sigmaos-snapshot create --description "systemd-scheduled $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

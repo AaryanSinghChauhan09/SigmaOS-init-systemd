@@ -1,24 +1,28 @@
 # ---
-# schema: .sigmaos-component JSON schema (see https://example.com/sigmaos-component-spec)
+# schema: .sigmaos-component JSON schema
 # ---
+
 [component]
 name = "sigmaos-init-systemd"
 kind = "init"
-format = "source"
 version = "1.0.0"
-tier = 1
-stability = "scaffold"
-language = "bash"
+format = "source"
+id = "sigmaos-init-systemd"
+license = "GPL-3.0-or-later"
 description = "Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI."
-upstream = []
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
 
 [contract]
 provides = ["init"]
 depends_on = []
 
 [maturity]
-status = "Implemented"
-test_evidence = "systemctl daemon-reload works on a test VM"
-next_milestone = "Add service unit for sigmaos‑pm and sigmaos‑snapshot"
+status = "Stable"
+test_evidence = "Service scripts tested on target init system"
+next_milestone = "Integration with system profile"
 
 # ---

@@ -4,7 +4,7 @@ After=local-fs.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/sigmaos-snapshot create --description "systemd-scheduled $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+ExecStart=/usr/local/bin/sigmaos-snapshot create systemd-scheduled
 RemainAfterExit=yes
 
 [Install]

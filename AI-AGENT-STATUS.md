@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-init-systemd
 - **Description:** Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
-- **Implementation:** Shell tool(s): sigmaos-snapshot.service, sigmaos-snapshot.timer, sigmaos-profile.service
-- **Language:** shell · **Maturity:** Stable
+- **Implementation:** Rust crate — 1 source file(s), ~23 LOC
+- **Language:** rust · **Maturity:** Alpha
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs: add STATUS.md with status, connections, AI rules, and roadmap (2026-12-08)
+- **Last commit:** fix(init-systemd): make weekly snapshot timer re-triggerable (2026-12-14)
 - **Working tree:** clean
 
 ## Connection status

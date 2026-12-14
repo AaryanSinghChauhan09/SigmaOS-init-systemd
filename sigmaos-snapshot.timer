@@ -1,8 +1,8 @@
 [Unit]
 Description=Weekly SigmaOS Btrfs Snapshot
-Requires=sigmaos-snapshot.service
 
 [Timer]
+Unit=sigmaos-snapshot.service
 OnCalendar=weekly
 Persistent=true
 

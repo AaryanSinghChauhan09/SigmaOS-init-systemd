@@ -10,17 +10,23 @@ Provides systemd-based service management for SigmaOS system components. The ins
 
 - **Service management** — Start/stop SigmaOS services via systemd
 - **Runlevel/target integration** — Proper boot sequence integration
-- **Snapshot automation** — Scheduled Btrfs snapshot creation
-- **Profile management** — System profile application at boot
+- **Snapshot automation** — Weekly Btrfs snapshots via the enabled timer; the service runs once per timer activation
+- **Profile management** — Prototype unit only; not installed until its loader executable is packaged
 
 ## Components
 
-- `sigmaos-profile` — Profile management service
-- `sigmaos-snapshot` — Btrfs snapshot service
+- `sigmaos-profile.service` — unintegrated prototype; references `sigmaos-profile-load`
+- `sigmaos-snapshot.service` and `sigmaos-snapshot.timer` — weekly Btrfs snapshots
+
+The installed image enables `sigmaos-snapshot.timer`; the oneshot service is
+left inactive between runs so each weekly timer event can start it again.
 
 ## Usage
 
-Selected during installation via the TUI. Services are managed through the native systemd interface.
+The Arch installer uses systemd for installed systems. The snapshot service
+and timer are copied from the live image, and the weekly timer is enabled for
+Btrfs installs. The profile unit remains unintegrated until its referenced
+`sigmaos-profile-load` executable is packaged.
 
 ## See Also
 

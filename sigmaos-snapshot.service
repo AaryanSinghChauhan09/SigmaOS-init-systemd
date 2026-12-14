@@ -5,7 +5,3 @@ After=local-fs.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/sigmaos-snapshot create systemd-scheduled
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target

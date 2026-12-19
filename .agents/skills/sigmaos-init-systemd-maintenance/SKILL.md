@@ -1,6 +1,6 @@
 ---
 name: sigmaos-init-systemd-maintenance
-description: Maintain SigmaOS-init-systemd (sigmaos): Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
+description: "Maintain SigmaOS-init-systemd (sigmaos): Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI."
 ---
 
 # SigmaOS-init-systemd Maintenance & Parity Skill

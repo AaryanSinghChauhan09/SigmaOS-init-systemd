@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-init-systemd
 - **Description:** Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
-- **Implementation:** Rust crate — 1 source file(s), ~23 LOC
+- **Implementation:** Rust crate — 1 source file(s), ~139 LOC
 - **Language:** rust · **Maturity:** Alpha
-- **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** fix(init-systemd): make weekly snapshot timer re-triggerable (2026-12-14)
+- **Tests:** `tests/` present · **CI workflows:** 1
+- **Last commit:** docs: add Debian-edition readiness section to STATUS.md (2026-12-20)
 - **Working tree:** clean
 
 ## Connection status
@@ -43,3 +43,7 @@ Fleet-wide rules (apply to every change in this repo):
 - Never commit secrets/keys/tokens — env vars or a secret manager only.
 - Component docs live in the GitHub Wiki; this file is generated status,
   not prose documentation.
+- SigmaOS ships Arch-derived and Debian-derived (trixie) tracks. For
+  Debian-edition work follow the readiness gates in `STATUS.md`
+  (§4.1/§4.1a): d-i preseed parity, `--dry-run`-first destructive ops,
+  lintian/piuparts gates, signed `InRelease`, snapshot pinning.

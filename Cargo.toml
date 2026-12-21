@@ -3,7 +3,7 @@ name = "sigmaos-init-systemd"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS component: SigmaOS-init-systemd"
+description = "Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multiâuser. The installer can select this init system via the TUI."
 [[bin]]
 name = "sigmaos-init-systemd"
 path = "src/main.rs"

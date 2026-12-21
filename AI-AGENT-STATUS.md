@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-init-systemd
 - **Description:** Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
-- **Implementation:** Rust crate — 1 source file(s), ~139 LOC + shell tool(s): `sigmaos-snapshot.service`, `sigmaos-snapshot.timer`, `sigmaos-profile.service`
+- **Implementation:** Rust — 2 source file(s), ~181 LOC + 1 shell script(s), ~76 LOC + shell tool(s): `sigmaos-snapshot.service`, `sigmaos-snapshot.timer`, `sigmaos-profile.service`
 - **Language:** rust · **Maturity:** Alpha
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs: add cargo gate for Rust crate alongside shell tool (2026-12-21)

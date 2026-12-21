@@ -73,3 +73,16 @@ SigmaOS ships two base tracks (Arch pacman / Debian trixie apt). Debian-track ob
       image, add it via `iso/debian-live` package lists or `includes.chroot`
       and verify through the `debian-installer-e2e` / `debian-live-build`
       gates rather than the Arch ISO path.
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `Alpha`
+- **Next milestone:** Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
+- **Test evidence:** Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot
+- Declared next milestone: Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->

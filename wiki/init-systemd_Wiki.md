@@ -1,6 +1,6 @@
 # SigmaOS-init-systemd Component Wiki
 
-Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
+Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI
 
 ## Overview
 

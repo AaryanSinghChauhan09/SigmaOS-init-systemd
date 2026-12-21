@@ -15,6 +15,11 @@ systemd --version
 # Validate service files
 systemctl --version
 systemd-analyze verify *.service *.timer
+# Rust crate (src/ + Cargo.toml) — real implementation alongside the shell tool
+cargo build
+cargo test
+cargo clippy -- -D warnings
+cargo fmt --check
 ```
 
 ## Rules

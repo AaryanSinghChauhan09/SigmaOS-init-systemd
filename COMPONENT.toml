@@ -8,6 +8,7 @@ kind = "init"
 version = "0.1.0"
 format = "source"
 id = "sigmaos-init-systemd"
+language = "rust"
 license = "GPL-3.0-or-later"
 description = "Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI."
 

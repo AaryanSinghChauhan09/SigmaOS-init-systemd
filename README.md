@@ -28,6 +28,12 @@ and timer are copied from the live image, and the weekly timer is enabled for
 Btrfs installs. The profile unit remains unintegrated until its referenced
 `sigmaos-profile-load` executable is packaged.
 
+## What's next
+
+- Declared next milestone: Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## See Also
 
 - [SigmaOS-system-profile](https://github.com/AaryanSinghChauhan09/SigmaOS-system-profile) — Declarative configuration

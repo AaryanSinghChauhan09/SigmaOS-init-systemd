@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "sigmaos-init-systemd"
+name = "SigmaOS-init-systemd"
 kind = "init"
 version = "0.1.0"
 format = "source"

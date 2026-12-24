@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-init-systemd
 - **Description:** Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI.
-- **Implementation:** Rust — 2 source file(s), ~181 LOC + 1 shell script(s), ~76 LOC + shell tool(s): `sigmaos-snapshot.service`, `sigmaos-snapshot.timer`, `sigmaos-profile.service`
-- **Language:** rust · **Maturity:** Alpha
+- **Implementation:** Rust — 2 source file(s), ~367 LOC + 1 shell script(s), ~76 LOC + shell tool(s): `sigmaos-snapshot.service`, `sigmaos-snapshot.timer`, `sigmaos-profile.service`
+- **Language:** rust · **Maturity:** Beta
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** chore(manifest): backfill language field (2026-12-23)
+- **Last commit:** skills: add Kali Linux benchmarks to parity skill (2026-12-24)
 - **Working tree:** clean
 
 ## Connection status
@@ -25,7 +25,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `Alpha`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
 - **Test evidence:** Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot
 - Declared next milestone: Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit

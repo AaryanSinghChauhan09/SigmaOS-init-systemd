@@ -78,7 +78,7 @@ SigmaOS ships two base tracks (Arch pacman / Debian trixie apt). Debian-track ob
 
 ## What's next
 
-- **Declared maturity:** `Alpha`
+- **Declared maturity:** `Beta`
 - **Next milestone:** Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
 - **Test evidence:** Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot
 - Declared next milestone: Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit

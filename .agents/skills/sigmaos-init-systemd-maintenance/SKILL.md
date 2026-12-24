@@ -26,12 +26,11 @@ Use this skill whenever modifying `SigmaOS-init-systemd` code, tests, manifests,
 ## 2. Current Status
 
 - **Working State:** Implemented — see STATUS.md
-- **Maturity:** Stable
-- **Test Evidence:** Service scripts tested on target init system
+- **Maturity:** Beta
+- **Test Evidence:** Service scripts tested on target init system; weekly activation not yet validated in installed-system boot
 - **Next Milestone:** Integration with system profile
 - **CI Workflows:** ci.yml
-- **Git State:** `main` @ c0fbd8e; uncommitted changes present
-
+- **Git State:** `main` clean, pushed
 ## 3. Rules & Guidelines
 
 ### 3.1 Non-Negotiable Directives (all SigmaOS repos)

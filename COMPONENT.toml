@@ -22,7 +22,7 @@ provides = ["init"]
 depends_on = []
 
 [maturity]
-status = "Alpha"
+status = "Beta"
 test_evidence = "Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot"
 next_milestone = "Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit"
 

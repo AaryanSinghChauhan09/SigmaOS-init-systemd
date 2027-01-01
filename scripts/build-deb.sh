@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the defau
- Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the defau
+ SigmaOS component: Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the defau
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"

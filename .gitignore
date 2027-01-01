@@ -18,3 +18,4 @@ Thumbs.db
 # SigmaOS
 *.sigmaos
 .sigmaos-cache/
+/dist

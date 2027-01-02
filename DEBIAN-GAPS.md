@@ -17,8 +17,9 @@
 
 ## Gaps to Fill for Full Debian Distribution Parity
 
-- [x] **Clean-room `piuparts` & `autopkgtest` (DEP-8):** `debian/tests/control` + offline `debian/tests/smoke` exercise the installed payload (help/version, convert, dry-run, enable-state lifecycle, render/validate/default-target) and `tests/dep8_smoke.sh` runs the same smoke against the locally built release binary on every push.
-- [x] **Reproducible build & multiarch parity:** `scripts/build-deb.sh` pins `SOURCE_DATE_EPOCH`, clamps staged mtimes, emits a `.buildinfo` record validated at publish time, and `tests/reproducible-deb.sh` proves byte-identical double builds; cross-arch environment plumbing (`SIGMAOS_DEB_ARCH`) covers `amd64`, `arm64`, `armhf`, and `riscv64`.
+- [ ] **Eliminate `unsafe` FFI/raw-pointer usage:** Refactor `unsafe` blocks in `src/` to safe `std`/`rustix`/`nix` abstractions and enforce `#![forbid(unsafe_code)]` at crate roots.
+- [ ] **Clean-room `piuparts` & `autopkgtest` (DEP-8):** Verify install -> upgrade -> purge lifecycle in a clean `debian:trixie` chroot (`piuparts`) and add `debian/tests/control` smoke tests.
+- [ ] **Reproducible build & multiarch parity:** Verify deterministic output with pinned `SOURCE_DATE_EPOCH` and cross-build parity for both `amd64` and `arm64`.
 
 ## References
 

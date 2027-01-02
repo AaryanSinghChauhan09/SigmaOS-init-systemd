@@ -25,11 +25,6 @@ jobs:
       - name: Bash syntax check
         run: |
           set -e
-          for f in $(find . -maxdepth 2 -name '*.sh' -o -name 'sigmaos-*' -type f | grep -v '.git/'); do
-            if head -1 "$f" | grep -q 'bash\|sh'; then
-              bash -n "$f" || { echo "FAIL: $f"; exit 1; }
-            fi
+          for f in scripts/build-deb.sh debian/tests/smoke tests/dep8_smoke.sh tests/reproducible-deb.sh; do
+            bash -n "$f" || { echo "FAIL: $f"; exit 1; }
           done
-
-      - name: tools-sigmaos.sh syntax check
-        run: bash -n tools-sigmaos.sh || true

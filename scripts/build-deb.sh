@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# build-deb.sh — build sigmaos-init-systemd and pack a Debian binary .deb
-# for the SigmaOS Debian overlay.
+# build-deb.sh — build sigmaos-init-systemd and pack a Debian binary .deb for
+# the SigmaOS Debian overlay.
 #
 # Usage: build-deb.sh [--debug] [--output=DIR] [--version=VER]
 set -euo pipefail
@@ -33,6 +33,12 @@ if [[ -z "$DEB_VERSION" ]]; then
     DEB_VERSION="${PKG_VERSION}-1"
 fi
 
+# Deterministic build metadata: honour SOURCE_DATE_EPOCH; otherwise pin a
+# fixed epoch so repeated builds of the same version stay byte-identical.
+EPOCH="${SOURCE_DATE_EPOCH:-1735689600}"
+export SOURCE_DATE_EPOCH="$EPOCH"
+CHANGELOG_DATE="$(date -u -d "@${EPOCH}" '+%a, %d %b %Y %H:%M:%S +0000')"
+
 if [[ -n "${SIGMAOS_DEB_ARCH:-}" ]]; then
     ARCH="$SIGMAOS_DEB_ARCH"
 else
@@ -49,7 +55,7 @@ case "${SIGMAOS_DEB_ARCH:-}" in
              export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER="${CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER:-arm-linux-gnueabihf-gcc}"
              STRIP="arm-linux-gnueabihf-strip" ;;
     riscv64) export CARGO_BUILD_TARGET=riscv64gc-unknown-linux-gnu
-             export CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_LINKER="${CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_LINKER:-riscv64-linux-gnu-gcc}"
+             export CARGO_TARGET_RISCV64_UNKNOWN_LINUX_GNU_LINKER="${CARGO_TARGET_RISCV64_UNKNOWN_LINUX_GNU_LINKER:-riscv64-linux-gnu-gcc}"
              STRIP="riscv64-linux-gnu-strip" ;;
 esac
 [[ -n "${CARGO_BUILD_TARGET:-}" ]] && TARGET_SUBDIR="${CARGO_BUILD_TARGET}/"
@@ -70,7 +76,7 @@ install -m 644 debian/copyright \
     printf '%s (%s) trixie-sigmaos; urgency=medium\n\n' "sigmaos-init-systemd" "$DEB_VERSION"
     printf '  * Initial SigmaOS overlay packaging.\n\n'
     printf ' -- SigmaOS Contributors <sigmaos@users.noreply.github.com>  %s\n' \
-        "$(date -u '+%a, %d %b %Y %H:%M:%S %z')"
+        "$CHANGELOG_DATE"
 } | gzip -9n > "${STAGE}/usr/share/doc/sigmaos-init-systemd/changelog.Debian.gz"
 
 for f in "${STAGE}"/usr/bin/* "${STAGE}"/usr/sbin/* "${STAGE}"/usr/lib/*; do
@@ -88,8 +94,9 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Depends: libc6
-Description: Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the defau
- SigmaOS component: Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the defau
+Description: systemd unit renderer, unit normalizer, and enable-state manager for SigmaOS
+ SigmaOS component: normalizes systemd-style unit files with hardening
+ defaults and maintains .wants enable-state membership links.
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
@@ -116,5 +123,21 @@ find "$STAGE" -type f -exec chmod 0644 {} +
 for _bindir in "$STAGE"/usr/bin "$STAGE"/usr/sbin "$STAGE"/usr/libexec "$STAGE"/usr/local/bin; do
     [ -d "$_bindir" ] && find "$_bindir" -type f -exec chmod 0755 {} +
 done
+find "$STAGE" -exec touch -d "@${EPOCH}" {} +
 dpkg-deb --build -Zxz --root-owner-group "$STAGE" "$DEB" >/dev/null
+
+{
+    printf 'Format: 1.0-SigmaOS\n'
+    printf 'Source: SigmaOS-init-systemd\n'
+    printf 'Binary: sigmaos-init-systemd\n'
+    printf 'Version: %s\n' "$DEB_VERSION"
+    printf 'Architecture: %s\n' "$ARCH"
+    printf 'Build-Date: %s\n' "$CHANGELOG_DATE"
+    printf 'Build-Path: /build/SigmaOS-init-systemd\n'
+    printf 'Checksums-Sha256:\n'
+    printf ' %s %s sigmaos-init-systemd_%s_%s.deb\n' \
+        "$(sha256sum "$DEB" | awk '{print $1}')" "$(stat -c '%s' "$DEB")" "$DEB_VERSION" "$ARCH"
+    printf 'Environment:\n'
+    printf ' SOURCE_DATE_EPOCH=%s\n' "$EPOCH"
+} > "${OUT}/sigmaos-init-systemd_${DEB_VERSION}_${ARCH}.buildinfo"
 echo "$DEB"

@@ -10,7 +10,7 @@ format = "source"
 id = "sigmaos-init-systemd"
 language = "rust"
 license = "GPL-3.0-or-later"
-description = "Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI."
+description = "systemd unit renderer, unit normalizer, and enable-state manager for SigmaOS"
 
 [component.metadata]
 category = "sigmaos"
@@ -18,12 +18,12 @@ branch = "main"
 docs = "github-wiki"
 
 [contract]
-provides = ["init"]
+provides = ["init-systemd", "unit-normalization", "systemd-enable-state-ledger"]
 depends_on = []
 
 [maturity]
-status = "Beta"
-test_evidence = "Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot"
-next_milestone = "Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit"
+status = "Implemented"
+test_evidence = "cargo test --offline: 9 library AAA tests (parse happy/failure, semantic restart rejection, normalized unit emission + .wants links, missing ExecStart, traversal-shaped unit/target rejection, atomic dry-run writes, enable-state idempotence + unsafe identity rejection, render/validate contract) and 7 CLI contract tests (help/version exit 0, usage exit 2, convert + dry-run, enable/is-enabled lifecycle, render-unit/validate/default-target, render-unit flags, missing-unit exit 1); cargo clippy -D warnings and cargo fmt --check clean; tests/dep8_smoke.sh and tests/reproducible-deb.sh pass locally"
+next_milestone = "Wire systemd enable-state ledgers into the SigmaOS init-freedom CI matrix alongside OpenRC/runit/s6 adapters"
 
 # ---

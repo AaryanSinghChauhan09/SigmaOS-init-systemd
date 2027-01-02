@@ -4,9 +4,13 @@ version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-init-systemd"
-description = "Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI."
+description = "systemd unit renderer, unit normalizer, and enable-state manager for SigmaOS"
+publish = false
+
 [[bin]]
 name = "sigmaos-init-systemd"
 path = "src/main.rs"
-[dependencies]
-serde = { version = "1.0", features = ["derive"] }
+
+[lib]
+name = "sigmaos_init_systemd_lib"
+path = "src/lib.rs"

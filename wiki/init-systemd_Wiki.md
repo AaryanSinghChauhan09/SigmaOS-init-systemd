@@ -1,48 +1,47 @@
-# SigmaOS-init-systemd Component Wiki
+# SigmaOS-init-systemd — Component Guide
 
-Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI
+systemd adapter for the SigmaOS init-freedom family: explicit options or
+unit files in, hardened unit files and `.wants` memberships out.
 
-## Overview
+## Architecture
 
-SigmaOS-init-systemd is a SigmaOS component. **Kind:** init · **Category:** sigmaos
+- `src/lib.rs` — pure mechanism: unit parsing, hardened rendering,
+  normalization, atomic unit/link writes, and `.wants` enable-state
+  queries. Typed errors (`InitSystemdError`), zero third-party
+  dependencies.
+- `src/main.rs` — policy/CLI layer: `convert`, `enable`, `disable`,
+  `is-enabled`, plus the standalone `render-unit`, `validate`, and
+  `default-target` commands.
 
-**Provides:** `init`
+## Normalization rules
 
-**Depends on:** (none)
+| Unit field | Normalized emission |
+|------------|---------------------|
+| `Description=` | `Description=` with a fallback title |
+| `After=` | deduplicated, sorted ordering line defaulting to `network.target` |
+| `ExecStart=` | quoted argv joined onto one deterministic line |
+| `User=` / `WorkingDirectory=` | preserved verbatim |
+| `Restart=` | preserved, defaulting to `on-failure` |
+| `Environment=` | deduplicated, sorted, emitted as one quoted line |
+| hardening | `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict` |
+| `WantedBy=` | one line per target plus `<target>.wants/<unit>` membership links |
 
-**License:** GPL-3.0-or-later · **Maturity:** Alpha
+## Enable-state semantics
 
-**Test evidence:** Unit files and installer wiring updated; weekly activation has not yet been validated in an installed-system boot
+`enable`/`disable`/`is-enabled` operate on `.wants` membership symlinks
+(`<state>/<target>.wants/<unit>` → `/etc/systemd/system/<unit>`), written
+atomically through a temporary symlink plus rename, and skipped under
+`--dry-run`. `is-enabled` exits nonzero when the unit is not enabled, so
+maintainer scripts can gate on it directly.
 
-## Engineering principles
+## Packaging
 
-SigmaOS components follow fleet-wide rules: single responsibility,
-fail-fast errors, secure defaults, SOLID/GRASP, DRY/KISS/YAGNI,
-AAA + FIRST testing, SigmaOS identity only, GPL-3.0-or-later, and
-`#![forbid(unsafe_code)]` outside kernel/driver modules.
+`scripts/build-deb.sh` produces `sigmaos-init-systemd` `.deb` payloads with
+pinned `SOURCE_DATE_EPOCH`, normalized permissions and mtimes, generated
+manpages, and a `.buildinfo` record. `debian/tests/{control,smoke}` carry
+the DEP-8 contract exercised locally by `tests/dep8_smoke.sh`.
 
-## Development & verification
+## Verification
 
-Run the build/test/lint gates before committing:
-
-```sh
-cargo build
-cargo test
-cargo clippy -- -D warnings
-cargo fmt --check
-```
-
-See `AGENTS.md` and `COMPONENT.toml` for the full contract and agent rules.
-
-## Roadmap
-
-**Next milestone:** Verify weekly snapshot activation in QEMU and package the profile loader before enabling its unit
-
-## See Also
-
-- [Home](Home.md)
-- [SigmaOS connector](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet registry and hub
-
----
-
-*This page summarizes registry metadata; implementation details are established from the component repository's source, CI, and release evidence.*
+See the fleet verification gate in `AGENTS.md`; the reproducibility proof
+lives in `tests/reproducible-deb.sh`.

@@ -1,170 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #![forbid(unsafe_code)]
 #![deny(clippy::all)]
-//! sigmaos-init-systemd — systemd service unit renderer and validator.
+//! CLI entrypoint for `sigmaos-init-systemd`.
 
+use sigmaos_init_systemd_lib::{
+    enabled_to_json, parse_unit, read_enabled, render_unit, set_enabled, unit_to_systemd,
+    validate_unit, write_systemd_files, UnitOptions,
+};
 use std::env;
 use std::fs;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: sigmaos-init-systemd <command> [args]\n\
-commands:\n\
-  render-unit <name> <exec-start> [description] [flags]  emit hardened .service unit\n\
-  validate <file>                                validate [Unit]/[Service]/[Install] sections\n\
-  default-target                                 print default boot target\n\
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+const USAGE: &str = "sigmaos-init-systemd — systemd unit rendering and enable-state management\n\
+usage:\n\
+  sigmaos-init-systemd convert --unit FILE --out DIR [--json] [--dry-run]\n\
+  sigmaos-init-systemd enable --unit NAME --target TARGET [--state DIR] [--json] [--dry-run]\n\
+  sigmaos-init-systemd disable --unit NAME --target TARGET [--state DIR] [--json] [--dry-run]\n\
+  sigmaos-init-systemd is-enabled --unit NAME --target TARGET [--state DIR] [--json]\n\
+  sigmaos-init-systemd render-unit <name> <exec-start> [description] [flags]\n\
+  sigmaos-init-systemd validate <file>\n\
+  sigmaos-init-systemd default-target\n\
 render-unit flags:\n\
   --type simple|oneshot|notify|forking|idle|dbus\n\
   --user NAME  --group NAME  --restart POLICY\n\
   --env KEY=VALUE (repeatable)  --after UNIT (repeatable)\n\
-  --wanted-by TARGET";
+  --wanted-by TARGET\n\
+  sigmaos-init-systemd --help | --version";
 
-const SERVICE_TYPES: &[&str] = &["simple", "oneshot", "notify", "forking", "idle", "dbus"];
-const RESTART_POLICIES: &[&str] = &[
-    "no",
-    "on-success",
-    "on-failure",
-    "on-abnormal",
-    "on-watchdog",
-    "on-abort",
-    "always",
-];
-
-#[derive(Default)]
-struct UnitOptions {
-    service_type: Option<String>,
-    user: Option<String>,
-    group: Option<String>,
-    restart: Option<String>,
-    environment: Vec<(String, String)>,
-    after: Vec<String>,
-    wanted_by: Option<String>,
+fn usage_error(message: &str) -> ExitCode {
+    eprintln!("sigmaos-init-systemd: {message}\n{USAGE}");
+    ExitCode::from(2)
 }
 
-fn valid_exec(cmd: &str) -> bool {
-    cmd.starts_with('/') && !cmd.contains('\n')
+fn fail(message: String) -> ExitCode {
+    eprintln!("sigmaos-init-systemd: {message}");
+    ExitCode::FAILURE
 }
 
-fn valid_name(s: &str) -> bool {
-    !s.trim().is_empty() && !s.contains(['/', ' ', '\n'])
-}
-
-fn valid_env(k: &str, v: &str) -> bool {
-    let mut chars = k.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !v.contains('\n')
-}
-
-fn render_unit(
-    name: &str,
-    exec_start: &str,
-    desc: &str,
-    opts: &UnitOptions,
-) -> Result<String, String> {
-    if !valid_name(name) {
-        return Err(format!("invalid unit name '{name}'"));
+fn value_of(name: &str, args: &[String], index: &mut usize) -> Result<String, ExitCode> {
+    if let Some(value) = args[*index].strip_prefix(&format!("--{name}=")) {
+        return Ok(value.to_string());
     }
-    if !valid_exec(exec_start) {
-        return Err(format!(
-            "ExecStart must be an absolute path: '{exec_start}'"
-        ));
+    *index += 1;
+    match args.get(*index) {
+        Some(v) if !v.starts_with("--") => Ok(v.clone()),
+        _ => Err(usage_error(&format!("--{name} requires a value"))),
     }
-    if let Some(t) = &opts.service_type {
-        if !SERVICE_TYPES.contains(&t.as_str()) {
-            return Err(format!("unsupported Type '{t}'"));
-        }
-    }
-    if let Some(r) = &opts.restart {
-        if !RESTART_POLICIES.contains(&r.as_str()) {
-            return Err(format!("unsupported Restart '{r}'"));
-        }
-    }
-    for (k, v) in &opts.environment {
-        if !valid_env(k, v) {
-            return Err(format!("invalid Environment '{k}={v}'"));
-        }
-    }
-    let desc = if desc.is_empty() {
-        "SigmaOS Service"
-    } else {
-        desc
-    };
-    let after = if opts.after.is_empty() {
-        "network.target".to_string()
-    } else {
-        opts.after.join(" ")
-    };
-    let mut unit = format!(
-        "[Unit]\nDescription={desc}\nAfter={after}\n\n\
-[Service]\nType={}\nExecStart={exec_start}\n",
-        opts.service_type.as_deref().unwrap_or("simple")
-    );
-    if let Some(u) = &opts.user {
-        unit.push_str(&format!("User={u}\n"));
-    }
-    if let Some(g) = &opts.group {
-        unit.push_str(&format!("Group={g}\n"));
-    }
-    unit.push_str(&format!(
-        "Restart={}\n",
-        opts.restart.as_deref().unwrap_or("on-failure")
-    ));
-    if !opts.environment.is_empty() {
-        let envs = opts
-            .environment
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect::<Vec<_>>()
-            .join(" ");
-        unit.push_str(&format!("Environment=\"{envs}\"\n"));
-    }
-    unit.push_str("NoNewPrivileges=true\nPrivateTmp=true\nProtectSystem=strict\n\n[Install]\n");
-    unit.push_str(&format!(
-        "WantedBy={}\n",
-        opts.wanted_by.as_deref().unwrap_or("multi-user.target")
-    ));
-    Ok(unit)
-}
-
-fn validate_unit(text: &str) -> Result<(), String> {
-    let mut section = String::new();
-    let mut has_unit = false;
-    let mut has_service = false;
-    let mut has_exec = false;
-    for (idx, raw) in text.lines().enumerate() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
-            continue;
-        }
-        if let Some(rest) = line.strip_prefix('[') {
-            let Some(name) = rest.strip_suffix(']') else {
-                return Err(format!("line {}: unclosed section '{line}'", idx + 1));
-            };
-            section = name.to_string();
-            if section == "Unit" {
-                has_unit = true;
-            } else if section == "Service" {
-                has_service = true;
-            }
-            continue;
-        }
-        let Some((k, v)) = line.split_once('=') else {
-            return Err(format!(
-                "line {}: expected Key=Value, got '{line}'",
-                idx + 1
-            ));
-        };
-        if section == "Service" && k.trim() == "ExecStart" {
-            if !valid_exec(v.trim()) {
-                return Err(format!("line {}: ExecStart must start with '/'", idx + 1));
-            }
-            has_exec = true;
-        }
-    }
-    if !has_unit || !has_service || !has_exec {
-        return Err("unit must contain [Unit], [Service], and ExecStart=".to_string());
-    }
-    Ok(())
 }
 
 fn take_value(args: &[String], i: &mut usize, flag: &str) -> Result<String, String> {
@@ -183,7 +67,6 @@ fn parse_render_args(args: &[String]) -> Result<(String, String, String, UnitOpt
     let mut opts = UnitOptions::default();
     let mut desc = String::new();
     let mut i = 3;
-    // First non-flag arg after exec is the description.
     if i < args.len() && !args[i].starts_with('-') {
         desc = args[i].clone();
         i += 1;
@@ -212,18 +95,160 @@ fn parse_render_args(args: &[String]) -> Result<(String, String, String, UnitOpt
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
-    let Some(cmd) = args.first().map(String::as_str) else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    if args.iter().any(|a| a == "-V" || a == "--version") {
+        println!("sigmaos-init-systemd {VERSION}");
+        return ExitCode::SUCCESS;
+    }
+    let Some(command) = args.first().cloned() else {
+        return usage_error("no command given");
     };
-    match cmd {
-        "-h" | "--help" => {
-            println!("{USAGE}");
+    let flags = &args[1..];
+
+    let mut unit: Option<String> = None;
+    let mut out: Option<PathBuf> = None;
+    let mut target: Option<String> = None;
+    let mut state = PathBuf::from("/etc/systemd/system");
+    let mut json = false;
+    let mut dry_run = false;
+
+    let mut i = 0;
+    while i < flags.len() {
+        let flag = flags[i].clone();
+        match flag.as_str() {
+            "--unit" => match value_of("--unit", flags, &mut i) {
+                Ok(v) => unit = Some(v),
+                Err(code) => return code,
+            },
+            "--out" => match value_of("--out", flags, &mut i) {
+                Ok(v) => out = Some(PathBuf::from(v)),
+                Err(code) => return code,
+            },
+            "--target" => match value_of("--target", flags, &mut i) {
+                Ok(v) => target = Some(v),
+                Err(code) => return code,
+            },
+            "--state" => match value_of("--state", flags, &mut i) {
+                Ok(v) => state = PathBuf::from(v),
+                Err(code) => return code,
+            },
+            "--json" => json = true,
+            "--dry-run" => dry_run = true,
+            other => {
+                if command != "render-unit" && command != "validate" {
+                    return usage_error(&format!("unknown flag '{other}'"));
+                }
+            }
+        }
+        i += 1;
+    }
+
+    match command.as_str() {
+        "convert" => {
+            let Some(unit_path) = unit else {
+                return usage_error("convert requires --unit FILE");
+            };
+            let Some(out_dir) = out else {
+                return usage_error("convert requires --out DIR");
+            };
+            let text = match fs::read_to_string(&unit_path) {
+                Ok(t) => t,
+                Err(e) => return fail(format!("cannot read unit {unit_path}: {e}")),
+            };
+            let name = unit_path
+                .rsplit('/')
+                .next()
+                .unwrap_or(unit_path.as_str())
+                .to_string();
+            let parsed = match parse_unit(&name, &text) {
+                Ok(p) => p,
+                Err(e) => return fail(e.to_string()),
+            };
+            let files = match unit_to_systemd(&parsed) {
+                Ok(f) => f,
+                Err(e) => return fail(e.to_string()),
+            };
+            if dry_run {
+                if json {
+                    println!("{}", files.to_json());
+                } else {
+                    println!(
+                        "dry-run: {} files planned under {}",
+                        files.files.len(),
+                        out_dir.display()
+                    );
+                }
+                return ExitCode::SUCCESS;
+            }
+            if let Err(e) = write_systemd_files(&out_dir, &files, false) {
+                return fail(e.to_string());
+            }
+            if json {
+                println!("{}", files.to_json());
+            } else {
+                println!("converted {} -> {} files", parsed.name, files.files.len());
+            }
             ExitCode::SUCCESS
         }
-        "default-target" => {
-            println!("multi-user.target");
-            ExitCode::SUCCESS
+        "enable" | "disable" => {
+            let Some(unit_name) = unit else {
+                return usage_error(&format!("{command} requires --unit NAME"));
+            };
+            let Some(target_name) = target else {
+                return usage_error(&format!("{command} requires --target TARGET"));
+            };
+            let enabled = command == "enable";
+            match set_enabled(&state, &unit_name, &target_name, enabled, dry_run) {
+                Ok(changed) => {
+                    if json {
+                        println!(
+                            "{}",
+                            enabled_to_json(&read_enabled(&state).unwrap_or_default())
+                        );
+                    } else {
+                        println!(
+                            "{command} {}: {}",
+                            unit_name,
+                            if changed { "changed" } else { "unchanged" }
+                        );
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e.to_string()),
+            }
+        }
+        "is-enabled" => {
+            let Some(unit_name) = unit else {
+                return usage_error("is-enabled requires --unit NAME");
+            };
+            let Some(target_name) = target else {
+                return usage_error("is-enabled requires --target TARGET");
+            };
+            let entries = match read_enabled(&state) {
+                Ok(e) => e,
+                Err(e) => return fail(e.to_string()),
+            };
+            let wants_target = target_name
+                .strip_suffix(".target")
+                .or_else(|| target_name.strip_suffix(".service"))
+                .unwrap_or(&target_name)
+                .to_string();
+            let present = entries
+                .iter()
+                .any(|(unit, target)| unit == &unit_name && target == &wants_target);
+            if json {
+                println!("{{\"unit\":\"{unit_name}\",\"target\":\"{target_name}\",\"enabled\":{present}}}");
+            } else {
+                println!("{present}");
+            }
+            if present {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
         }
         "render-unit" => match parse_render_args(&args) {
             Ok((name, exec, desc, opts)) => match render_unit(&name, &exec, &desc, &opts) {
@@ -231,10 +256,7 @@ fn main() -> ExitCode {
                     print!("{u}");
                     ExitCode::SUCCESS
                 }
-                Err(e) => {
-                    eprintln!("sigmaos-init-systemd: {e}");
-                    ExitCode::FAILURE
-                }
+                Err(e) => fail(e.to_string()),
             },
             Err(e) => {
                 eprintln!("sigmaos-init-systemd: {e}");
@@ -242,32 +264,25 @@ fn main() -> ExitCode {
             }
         },
         "validate" => {
-            let Some(file) = args.get(1) else {
-                eprintln!("{USAGE}");
-                return ExitCode::from(2);
+            let Some(file) = flags.first().cloned() else {
+                return usage_error("validate requires a file");
             };
-            let text = match fs::read_to_string(file) {
+            let text = match fs::read_to_string(&file) {
                 Ok(t) => t,
-                Err(e) => {
-                    eprintln!("sigmaos-init-systemd: {file}: {e}");
-                    return ExitCode::FAILURE;
-                }
+                Err(e) => return fail(format!("cannot read {file}: {e}")),
             };
             match validate_unit(&text) {
                 Ok(()) => {
                     println!("valid: {file}");
                     ExitCode::SUCCESS
                 }
-                Err(e) => {
-                    eprintln!("sigmaos-init-systemd: {e}");
-                    ExitCode::FAILURE
-                }
+                Err(e) => fail(e.to_string()),
             }
         }
-        other => {
-            eprintln!("sigmaos-init-systemd: unknown command '{other}'");
-            eprintln!("{USAGE}");
-            ExitCode::from(2)
+        "default-target" => {
+            println!("multi-user.target");
+            ExitCode::SUCCESS
         }
+        other => usage_error(&format!("unknown command '{other}'")),
     }
 }

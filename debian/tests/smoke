@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# DEP-8 smoke test for the installed sigmaos-init-systemd payload.
+set -euo pipefail
+
+BIN="${SIGMAOS_INIT_SYSTEMD_BIN:-/usr/bin/sigmaos-init-systemd}"
+command -v "$BIN" >/dev/null || { echo "smoke: binary not found: $BIN" >&2; exit 1; }
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+"$BIN" --help >/dev/null
+"$BIN" --version | grep -q 'sigmaos-init-systemd'
+if "$BIN" no-such-command >/dev/null 2>&1; then
+    echo "smoke: unknown command must exit nonzero" >&2
+    exit 1
+fi
+
+UNIT="$WORK/sigma-agent.service"
+cat > "$UNIT" <<'EOF'
+[Unit]
+Description=SigmaOS agent supervisor
+
+[Service]
+ExecStart=/usr/bin/sigmaos-agent --foreground
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+OUT="$WORK/root"
+"$BIN" convert --unit "$UNIT" --out "$OUT" --json | grep -q '"unit":"sigma-agent.service"'
+[[ -f "$OUT/sigma-agent.service" ]] || { echo "smoke: normalized unit missing" >&2; exit 1; }
+grep -q '^ExecStart=/usr/bin/sigmaos-agent --foreground$' "$OUT/sigma-agent.service" \
+    || { echo "smoke: normalized unit missing ExecStart" >&2; exit 1; }
+grep -q '^NoNewPrivileges=true$' "$OUT/sigma-agent.service" \
+    || { echo "smoke: normalized unit missing hardening" >&2; exit 1; }
+[[ -L "$OUT/multi-user.wants/sigma-agent.service" ]] || { echo "smoke: wants link missing" >&2; exit 1; }
+
+"$BIN" convert --unit "$UNIT" --out "$WORK/dry" --dry-run >/dev/null
+[[ ! -f "$WORK/dry/sigma-agent.service" ]] || { echo "smoke: dry run wrote files" >&2; exit 1; }
+
+STATE="$WORK/state"
+if "$BIN" is-enabled --unit sigma-agent.service --target multi-user.target --state "$STATE" >/dev/null 2>&1; then
+    echo "smoke: is-enabled must fail before enabling" >&2
+    exit 1
+fi
+"$BIN" enable --unit sigma-agent.service --target multi-user.target --state "$STATE" >/dev/null
+"$BIN" is-enabled --unit sigma-agent.service --target multi-user.target --state "$STATE" --json \
+    | grep -q '"enabled":true' || { echo "smoke: enabled state not reported" >&2; exit 1; }
+"$BIN" disable --unit sigma-agent.service --target multi-user.target --state "$STATE" >/dev/null
+
+"$BIN" render-unit sigma-demo /usr/bin/sigma-demo Demo | grep -q 'ProtectSystem=strict'
+"$BIN" default-target | grep -q '^multi-user\.target$'
+
+echo "smoke: sigmaos-init-systemd DEP-8 smoke passed"

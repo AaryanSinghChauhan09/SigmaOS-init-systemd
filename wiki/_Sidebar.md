@@ -1,7 +1,8 @@
 ## SigmaOS-init-systemd
 
 - [Home](Home.md)
-- [init-systemd_Wiki](init-systemd_Wiki.md) — SigmaOS-init-systemd Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-init-systemd — Development Plan
+- [init-systemd_Wiki](init-systemd_Wiki.md) — SigmaOS-init-systemd — Component Guide
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-init-systemd — Regression Matrix
 - [SIGMAOS-INIT-SYSTEMD_Wiki](SIGMAOS-INIT-SYSTEMD_Wiki.md) — SigmaOS-SigmaOS-init-systemd Component Wiki
 

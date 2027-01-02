@@ -13,23 +13,23 @@ Use this skill whenever modifying `SigmaOS-init-systemd` code, tests, manifests,
 |-------|-------|
 | **Name** | `SigmaOS-init-systemd` |
 | **Kebab** | `init-systemd` |
-| **Description** | systemd unit renderer, unit normalizer, and enable-state manager for SigmaOS |
-| **Version** | 0.1.0 |
+| **Description** | Systemd init system component for SigmaOS. Provides systemd unit files for SigmaOS services and sets the default target to multi‑user. The installer can select this init system via the TUI. |
+| **Version** | 1.0.0 |
 | **Kind** | init |
-| **Category** | sigmaos |
-| **Language** | rust |
+| **Category** | Utilities |
+| **Language** | unknown |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Not declared in COMPONENT.toml |
-| **Provides** | `init-systemd`, `unit-normalization`, `systemd-enable-state-ledger` |
+| **Provides** | "init" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
 
-- **Working State:** Implemented & Tested — see STATUS.md
-- **Maturity:** Implemented
-- **Test Evidence:** 9 library AAA tests + 7 CLI contract tests; DEP-8 smoke and reproducible `.deb` double-build pass
-- **Next Milestone:** init-freedom CI matrix coverage alongside OpenRC/runit/s6 adapters
-- **CI Workflows:** ci.yml, component-ci.yml
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Beta
+- **Test Evidence:** Service scripts tested on target init system; weekly activation not yet validated in installed-system boot
+- **Next Milestone:** Integration with system profile
+- **CI Workflows:** ci.yml
 - **Git State:** `main` clean, pushed
 ## 3. Rules & Guidelines
 
@@ -52,13 +52,7 @@ Use this skill whenever modifying `SigmaOS-init-systemd` code, tests, manifests,
 ### 3.3 Build & Test Commands
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --offline --all-targets --all-features -- -D warnings
-cargo build --offline
-cargo test --offline
-bash -n scripts/build-deb.sh debian/tests/smoke tests/dep8_smoke.sh tests/reproducible-deb.sh
-bash tests/dep8_smoke.sh
-bash tests/reproducible-deb.sh
+./tools-sigmaos.sh check
 ```
 
 ## 4. Competitor Gap Analysis
@@ -72,13 +66,7 @@ Compare this component against open-source operating system equivalents. Never s
 ## 5. Verification Gate (before any commit)
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --offline --all-targets --all-features -- -D warnings
-cargo build --offline
-cargo test --offline
-bash -n scripts/build-deb.sh debian/tests/smoke tests/dep8_smoke.sh tests/reproducible-deb.sh
-bash tests/dep8_smoke.sh
-bash tests/reproducible-deb.sh
+./tools-sigmaos.sh check
 ```
 
 For `[contract]` (`provides` / `depends_on`) changes, also run:

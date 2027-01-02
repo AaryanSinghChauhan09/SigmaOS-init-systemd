@@ -26,3 +26,4 @@ Also load:
 - `~/.agents/skills/sigmaos-universal-component-maintenance/SKILL.md`
 - `~/.agents/skills/sigmaos-engineering-principles-extended/SKILL.md`
 - `~/.agents/skills/sigmaos-kernel-and-system-maintenance/SKILL.md`
+- Also load `.agents/skills/sigmaos-debian-mint-parity/SKILL.md`, `.agents/skills/sigmaos-testing-and-verification/SKILL.md`, and `.agents/skills/sigmaos-docs-wiki-and-security/SKILL.md`.
